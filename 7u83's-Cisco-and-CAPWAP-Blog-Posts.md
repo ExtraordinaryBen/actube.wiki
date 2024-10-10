@@ -1,6 +1,5 @@
 ## Cisco and CAPWAP III
-
-### By [7u83](https://web.archive.org/web/20141210190700/http://7u83.cauwersin.com/?author=2) | August 14, 2014
+By [7u83](https://web.archive.org/web/20141210190700/http://7u83.cauwersin.com/?author=2) | August 14, 2014
 
 As I wrote in my [last post](https://web.archive.org/web/20141210190700/http://7u83.cauwersin.com/?p=490) the Cisco LWAP resets it's clock to zero before joining the WLC, and my assumption was, that the WLC has to send the current time within the discovery response message encoded in a vendor specific payload.
 Some digging throw the web and experimenting led me to the right message element, a vendor specific payload of type 151.
@@ -8,7 +7,7 @@ Some digging throw the web and experimenting led me to the right message element
 So now the Cisco LWAP  1131AG can establish a DTLS connection with [AC-Tube](https://web.archive.org/web/20141210190700/https://github.com/7u83/actube) while using your own root CA.
 
 ## Cisco and CAPWAP IV
-### By [7u83](https://web.archive.org/web/20141210215807/http://7u83.cauwersin.com/?author=2) | August 25, 2014
+By [7u83](https://web.archive.org/web/20141210215807/http://7u83.cauwersin.com/?author=2) | August 25, 2014
 
 The never ending story ...
 
