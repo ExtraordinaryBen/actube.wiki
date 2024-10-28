@@ -1,3 +1,52 @@
+## Cisco and CAPWAP I
+By [7u83](https://web.archive.org/web/20141210190655/http://7u83.cauwersin.com/?author=2) | July 28, 2014
+
+DSCF2332
+
+A Cisco AIR-LAP1131AG-E-K9 with a serial cable connected, some switches and a cup of coffee.
+
+So now I've got a Cisco Aironet 1131ag access point, and first it didn't wanted to join the [AC-Tube CAPWAP WLC](https://web.archive.org/web/20141210190655/https://github.com/7u83/actube) (which is still under development).
+
+A long night of debugging and reading log files led me to the result that this access point isn't really [CAPWAP](https://web.archive.org/web/20141210190655/http://tools.ietf.org/html/rfc5415) conform, when using the latest [firmware 12.4.25e from May 2014](https://web.archive.org/web/20141210190655/http://software.cisco.com/download/release.html?mdfid=279537722&flowid=6775&softwareid=280775090&release=12.4.25e-JAO5&relind=AVAILABLE&rellifecycle=ED&reltype=latest) or maybe any other firmware available for this access point.
+
+Things I've found out so far:
+
+    The discovery request message sent by this AP does not contain any radio information message elements, although it's demanded by specification.
+    The Num Encrypt field in the WTP descriptor message element is set to zero, followed by one byte of some data. This field must be between one (1) and 255, and it counts the number of the following encryption sub-elements where each is three bytes long. So if this field were allowed to be zero there shouldn't follow a single byte.
+     A discovery response message which contains a mac address in the transport header and the M flag is set, confuses the message parser. The message by itself is correctly detected, but when reading the message elements, the parser thinks the whole message has a lot more bytes then it really has, because it reads the message length from the same position in the message as if there were no mac address present. So it gets some bytes from the mac address and treats them as message length.
+    When parsing an ac descriptor message element it tells that the version sub-element 4 (hardware version) is unknown and stops parsing, discarding the whole discovery response message which brought the ac descriptor message element. If the software version (5) sub-element is placed before the hardware version element, then the parser doesn't stop and the discovery response is accepted.
+
+I am very disappointed.
+
+## Cisco and CAPWAP II
+By 7u83 | August 13, 2014
+
+
+After some hard days of debugging, coding and doc-reading, today my [Cisco 1131 LWAP](https://web.archive.org/web/20141210215712/http://7u83.cauwersin.com/?p=444) finally sent it's first  join request to my [Open Source CAPWAP WLC](https://web.archive.org/web/20141210215712/https://github.com/7u83/actube) (which is still in an early development stage).
+
+I faced a number of problems:
+
+It seems, nobody in the world has ever tried to join a Cisco LWAP to a third-party WLC, or if anybody did, she/he didn't share her/his experience, so Google wasn't helpful in that case.
+
+Before you get a join request from the LWAP, you first have to establish a DTLS connection with the LWAP, but the LWAP won't accept your certificate, if it's not signed by Cisco. There seems to be no way to turn off certificate verification, also psk-authentication is not supported, so you have to install your own CA certificate on the LWAP, but you can't (permanently) install a certificate from within the CLI, only a WLC which the LWAP is joined to can do that, but the LWAP won't join a third-party WLC, because the third-party WLC hasn't a cisco-signed certificate ...
+So you have two choices: buy a Cisco WLC or install a certificate from within the CLI that is not stored permanently, but sufficient to join a third-party WLC which then might push a certificate permanently to the LWAP. I have chosen the second way ;-).
+
+But installing a temporary certificate from within the CLI didn't work as expected.
+First of all, the LWAP does not install a certificate, if the start and end date of the certificate is outside the current LWAP's date. So I had to set the LWAP's time and date first. But, after successfully installing the certificate,  the problem was now, that the LWAP lost it's date setting, set it to January 1 1970, whenever it was going to join state. Maybe the LWAP expects in the discovery response message a manufacturer specific message element which sets the current time. Of course, my third-party WLC does not know about such a message element.
+Next I've tried to use a certificate, which is valid from 1 Jan 1970 to the next decade, but that didn't work too. I have got some strange errors, which I have not analyzed further, because I figured out by accident, that installing the same certificate that is used by the WLC works fine, although the LWAP's time is set to zero when going join state.
+
+The next problem was within the openssl library.
+
+The WLC told the DTLS connection were successfully established, but the LWAP gave the following error messsage:
+
+DTLS_CLIENT_ERROR: ../capwap/base_capwap/dtls/base_capwap_dtls_record.c:416 BD is not of DTLS Change Cipher Spec type
+
+The reason was an expired timer in the openssl library. During the DTLS handshake process, after the server sent it's certificate, the LWAP needs too long to decode and verify the certificate an send it's answer. The timer in the openssl library, which is hard-coded initialized with a value of one second, expires, and the openssl library re-transmits it's certificate. But the LWAP expects in it's state the Change Cipher Spec Type message.
+
+So the only way for now to establish a DTLS connection with the Cisco LWAP  is to use a patched openssl library, where the timeout duration is initialized with a bigger value than one second.
+
+Maybe I will switch to gnutls in the future, in the hope there is the timeout duration configurable.
+
 ## Cisco and CAPWAP III
 By [7u83](https://web.archive.org/web/20141210190700/http://7u83.cauwersin.com/?author=2) | August 14, 2014
 
