@@ -80,3 +80,29 @@ So I think, the programmer at Cisco has defined a last-response-buffer, which us
 So, if the very first request message, sent by the WLC,  has a sequence number of zero, it matches the the sequence number in the last-response buffer (because it is zero-initialized), and the LAP sends the content of the last-response-buffer (as re-transmission),  which generates a non-sense message, because there is actually no message in the last-response-buffer.
 
 The special case of the very first request message seems not to be handled by the Cisco firmware.
+
+## Cisco AP Certificate expired
+
+By [7u83](https://blog.cauwersin.com/author/7u83) | September 3, 2022	
+
+You might have some old Cisco APs like an Aironet 1142 or 1132, and you can't them join to a Cisco WLC, because the manufacturer installed certificates (MIC's) on the APs are expired.
+
+So you have two options.
+If your controller's software version is high enough, it will understand the following command, which will allow the APs to join:
+
+    config ap cert-expiry-ignore mic enable
+
+if not, change the time on your controller like this:
+
+    config time ntp delete 1
+    config time manual 03/03/18 12:12:12
+
+## DTLS_set_timer_cb in OpenSSL 1.1.1
+
+By [7u83](https://blog.cauwersin.com/author/7u83) | August 29, 2022	
+
+A few years ago I had problems connecting a [Cisco 1131 LWAP](https://blog.cauwersin.com/2014-08-13-capwap-and-cisco-ii) to an Open Source CAPWAP WLC and figured out a hard coded DTLS timeout of one second in the Open SSL library as the reason. So at that time I asked in the OpenSSL developer forum, if this could be made configurable, but got answered, I should fix the client.
+Of course, fixing the client was no option, so I ended up [patching the SSL library](https://git.planix.org/planix.org/actube/src/branch/master/src/contrib/openssl-1.0.2_cisco.patch) and link the WLC against the patched version.
+But now, finally, some years later, there is in OpenSSL 1.1.1. the possibility to[ configure the DTLS timeout](https://www.openssl.org/docs/man1.1.1/man3/DTLS_timer_cb.html).
+But, the documentation is poor as usual for OpenSSL. What has the DTLS_timer_cb function to return? The timeout in seconds, in milliseconds, nanoseconds? Is it just the timeout value to return or do I have to return some absolute time in the future from now? And what is the timer_us parameter for? After digging into the OpenSSL source code, I now know, the timer_us parameter is always zero, and the function has to return the timeout in microseconds.
+Maybe this helps someone, who does not know what to return from DTLS_timer_cb, too.
